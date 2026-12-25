@@ -1,0 +1,333 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Global Helpers
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalDateKey(key) {
+      return key is string && (key.size() == 0 || isValidDateKey(key));
+    }
+
+    function hasParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidTargetCycle(cycle) {
+      return cycle is string && cycle in [
+        'June 2026',
+        'December 2026',
+        'June 2027',
+        'December 2027',
+        'Self-Paced'
+      ];
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 64));
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'uid', 'displayName', 'email', 'photoURL',
+          'targetCycle', 'dailyGoal', 'bio', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL',
+          'targetCycle', 'dailyGoal', 'bio', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && isValidTargetCycle(data.targetCycle)
+        && data.dailyGoal is int && data.dailyGoal >= 1 && data.dailyGoal <= 20
+        && data.bio is string && data.bio.size() <= 280
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProgressSummary(data, userId) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'ownerId', 'completedTopicIds', 'bookmarkedTopicIds',
+          'lastVisitedTopicId', 'currentStreak', 'longestStreak',
+          'lastActiveDate', 'totalStudyActions', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'completedTopicIds', 'bookmarkedTopicIds',
+          'lastVisitedTopicId', 'currentStreak', 'longestStreak',
+          'lastActiveDate', 'totalStudyActions', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidStringList(data.completedTopicIds, 100)
+        && isValidStringList(data.bookmarkedTopicIds, 100)
+        && data.lastVisitedTopicId is string && data.lastVisitedTopicId.size() <= 64
+        && data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 3650
+        && data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 3650
+        && data.longestStreak >= data.currentStreak
+        && isValidOptionalDateKey(data.lastActiveDate)
+        && data.totalStudyActions is int && data.totalStudyActions >= 0 && data.totalStudyActions <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTopicNote(data, userId, topicId) {
+      return isSignedIn()
+        && data.keys().hasAll(['ownerId', 'topicId', 'content', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'topicId', 'content', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.topicId is string && data.topicId == topicId && data.topicId.size() <= 64
+        && isValidId(data.topicId)
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 5000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMockAttempt(data, userId, attemptId) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'ownerId', 'attemptId', 'dateIso', 'mode', 'title',
+          'totalQuestions', 'attempted', 'correct', 'marks',
+          'maxMarks', 'durationSeconds', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'attemptId', 'dateIso', 'mode', 'title',
+          'totalQuestions', 'attempted', 'correct', 'marks',
+          'maxMarks', 'durationSeconds', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.attemptId is string && data.attemptId == attemptId && data.attemptId.size() <= 80
+        && isValidId(data.attemptId)
+        && data.dateIso is string && data.dateIso.size() >= 10 && data.dateIso.size() <= 40
+        && data.mode is string && data.mode in ['full', 'paper1', 'paper2', 'unit']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 300
+        && data.attempted is int && data.attempted >= 0 && data.attempted <= data.totalQuestions
+        && data.correct is int && data.correct >= 0 && data.correct <= data.attempted
+        && data.marks is int && data.marks >= 0 && data.marks <= data.maxMarks
+        && data.maxMarks is int && data.maxMarks >= 1 && data.maxMarks <= 600
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 36000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDailyActivity(data, userId, dateKey) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'ownerId', 'dateKey', 'count', 'tutorialsCompleted',
+          'testsCompleted', 'notesSaved', 'checkIns', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'dateKey', 'count', 'tutorialsCompleted',
+          'testsCompleted', 'notesSaved', 'checkIns', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidDateKey(dateKey)
+        && data.dateKey is string && data.dateKey == dateKey
+        && data.count is int && data.count >= 1 && data.count <= 500
+        && data.tutorialsCompleted is int && data.tutorialsCompleted >= 0 && data.tutorialsCompleted <= 200
+        && data.testsCompleted is int && data.testsCompleted >= 0 && data.testsCompleted <= 100
+        && data.notesSaved is int && data.notesSaved >= 0 && data.notesSaved <= 200
+        && data.checkIns is int && data.checkIns >= 0 && data.checkIns <= 10
+        && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — Private Owner-Only Profile & PII
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidUserProfile(incoming(), userId)
+        && isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update editable profile preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'targetCycle', 'dailyGoal', 'bio', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwner(userId);
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/progress/{docId} — Study Progress & Streak State
+      // ----------------------------------------------------------------
+      match /progress/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'summary' && isOwner(userId) && hasParentUser(userId);
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'summary'
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidProgressSummary(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId);
+
+        allow update: if isValidProgressSummary(incoming(), userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId == 'summary'
+          && isVerifiedUser()
+          && isOwner(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId)
+          && (
+            // Action: Sync study progress and daily streak fields
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'completedTopicIds', 'bookmarkedTopicIds', 'lastVisitedTopicId',
+              'currentStreak', 'longestStreak', 'lastActiveDate',
+              'totalStudyActions', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isValidId(userId) && isValidId(docId) && docId == 'summary' && isVerifiedUser() && isOwner(userId) && hasParentUser(userId);
+      }
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/notes/{topicId} — Personal Topic Notes
+      // ----------------------------------------------------------------
+      match /notes/{topicId} {
+        allow get: if isValidId(userId) && isValidId(topicId) && isOwner(userId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(topicId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidTopicNote(incoming(), userId, topicId)
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId);
+
+        allow update: if isValidTopicNote(incoming(), userId, topicId)
+          && isValidId(userId)
+          && isValidId(topicId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().topicId == existing().topicId
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId)
+          && (
+            // Action: Edit revision note text
+            incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt'])
+          );
+
+        allow delete: if isValidId(userId) && isValidId(topicId) && isVerifiedUser() && isOwner(userId) && hasParentUser(userId);
+      }
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/attempts/{attemptId} — Immutable Mock Test Records
+      // ----------------------------------------------------------------
+      match /attempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(attemptId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidMockAttempt(incoming(), userId, attemptId)
+          && incoming().createdAt == request.time
+          && hasParentUser(userId);
+
+        // Mock attempts are immutable records once submitted
+        allow update: if false;
+
+        allow delete: if isValidId(userId) && isValidId(attemptId) && isVerifiedUser() && isOwner(userId) && hasParentUser(userId);
+      }
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/activity/{dateKey} — Daily Study Streak Heatmap
+      // ----------------------------------------------------------------
+      match /activity/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidDailyActivity(incoming(), userId, dateKey)
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId);
+
+        allow update: if isValidDailyActivity(incoming(), userId, dateKey)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId)
+          && (
+            // Action: Increment daily activity counters
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'count', 'tutorialsCompleted', 'testsCompleted',
+              'notesSaved', 'checkIns', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isVerifiedUser() && isOwner(userId) && hasParentUser(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-brand: var(--brand);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-foreground: var(--brand-foreground);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #111815;
+  --card: #f9fbfa;
+  --card-foreground: #111815;
+  --popover: #ffffff;
+  --popover-foreground: #111815;
+  --primary: #0f7a49;
+  --primary-foreground: #ffffff;
+  --secondary: #eff4f1;
+  --secondary-foreground: #193026;
+  --muted: #f2f5f3;
+  --muted-foreground: #52615b;
+  --accent: #e7f3ec;
+  --accent-foreground: #0d5e39;
+  --destructive: #c92a2a;
+  --border: #dfe6e2;
+  --input: #d5dfd9;
+  --ring: #0f7a49;
+  --brand: #0f7a49;
+  --brand-subtle: #edf6f1;
+  --brand-foreground: #0b5d37;
+  --radius: 0.5rem;
+  --sidebar: #f6f9f7;
+  --sidebar-foreground: #18231e;
+  --sidebar-primary: #0f7a49;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e7f3ec;
+  --sidebar-accent-foreground: #0b5d37;
+  --sidebar-border: #dfe6e2;
+  --sidebar-ring: #0f7a49;
+}
+
+.dark {
+  --background: #0c1210;
+  --foreground: #eef4f0;
+  --card: #131b18;
+  --card-foreground: #eef4f0;
+  --popover: #151f1b;
+  --popover-foreground: #eef4f0;
+  --primary: #2bb673;
+  --primary-foreground: #062114;
+  --secondary: #1b2722;
+  --secondary-foreground: #d8e6de;
+  --muted: #17211d;
+  --muted-foreground: #94a89e;
+  --accent: #183024;
+  --accent-foreground: #6ce0a6;
+  --destructive: #f06565;
+  --border: #23302b;
+  --input: #2b3b34;
+  --ring: #2bb673;
+  --brand: #34c780;
+  --brand-subtle: #14281f;
+  --brand-foreground: #6ee7ab;
+  --sidebar: #0f1714;
+  --sidebar-foreground: #e5eee8;
+  --sidebar-primary: #2bb673;
+  --sidebar-primary-foreground: #062114;
+  --sidebar-accent: #193125;
+  --sidebar-accent-foreground: #6ee7ab;
+  --sidebar-border: #212e28;
+  --sidebar-ring: #2bb673;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans scroll-smooth antialiased;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Subtle custom scrollbars for GeeksforGeeks-style sidebars */
+.portal-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.portal-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.portal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(82, 97, 91, 0.25);
+  border-radius: 9999px;
+}
+.dark .portal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 168, 158, 0.25);
+}
+
+/* Hide scrollbar on horizontal subject strip while keeping scrollable */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

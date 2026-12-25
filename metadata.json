@@ -1,0 +1,6 @@
+{
+  "name": "NETPrep CS — UGC NET Computer Science Portal",
+  "description": "GeeksforGeeks-style structured learning portal, interactive CS labs, and CBT mock tests for UGC NET Computer Science & Applications (Subject Code 87), covering both Paper 1 and Paper 2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

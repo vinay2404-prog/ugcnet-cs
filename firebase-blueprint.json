@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile for NETPrep CS learners. Contains PII (email) and study preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown on profile.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User verified Google account email (private to owner).",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL or empty string.",
+          "maxLength": 500
+        },
+        "targetCycle": {
+          "type": "string",
+          "description": "Target UGC NET exam cycle.",
+          "enum": [
+            "June 2026",
+            "December 2026",
+            "June 2027",
+            "December 2027",
+            "Self-Paced"
+          ]
+        },
+        "dailyGoal": {
+          "type": "integer",
+          "description": "Daily target number of study actions (tutorials, notes, or quizzes)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Optional short preparation focus or bio.",
+          "maxLength": 280
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "targetCycle",
+        "dailyGoal",
+        "bio",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProgressSummary": {
+      "title": "ProgressSummary",
+      "description": "Compact study progress and daily streak summary for the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedTopicIds": {
+          "type": "array",
+          "description": "Completed tutorial topic IDs (bounded to 100 items)."
+        },
+        "bookmarkedTopicIds": {
+          "type": "array",
+          "description": "Bookmarked tutorial topic IDs (bounded to 100 items)."
+        },
+        "lastVisitedTopicId": {
+          "type": "string",
+          "description": "Most recently opened tutorial topic ID or empty string.",
+          "maxLength": 64
+        },
+        "currentStreak": {
+          "type": "integer",
+          "description": "Current consecutive active study days."
+        },
+        "longestStreak": {
+          "type": "integer",
+          "description": "All-time longest consecutive active study days."
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "description": "Last active calendar date in YYYY-MM-DD format or empty string.",
+          "maxLength": 10,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "totalStudyActions": {
+          "type": "integer",
+          "description": "Lifetime count of recorded study actions."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last progress update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "completedTopicIds",
+        "bookmarkedTopicIds",
+        "lastVisitedTopicId",
+        "currentStreak",
+        "longestStreak",
+        "lastActiveDate",
+        "totalStudyActions",
+        "updatedAt"
+      ]
+    },
+    "TopicNote": {
+      "title": "TopicNote",
+      "description": "Personal revision note attached to a syllabus tutorial topic.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Syllabus topic ID matching document ID.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "content": {
+          "type": "string",
+          "description": "Plain-text revision note content.",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when note was last saved."
+        }
+      },
+      "required": [
+        "ownerId",
+        "topicId",
+        "content",
+        "updatedAt"
+      ]
+    },
+    "MockAttemptRecord": {
+      "title": "MockAttemptRecord",
+      "description": "Recorded CBT mock test, unit quiz, or previous year paper attempt.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attemptId": {
+          "type": "string",
+          "description": "Unique attempt document ID.",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateIso": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp string when the test finished.",
+          "maxLength": 40
+        },
+        "mode": {
+          "type": "string",
+          "description": "Test mode.",
+          "enum": ["full", "paper1", "paper2", "unit"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable attempt title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in the attempt."
+        },
+        "attempted": {
+          "type": "integer",
+          "description": "Number of answered questions."
+        },
+        "correct": {
+          "type": "integer",
+          "description": "Number of correctly answered questions."
+        },
+        "marks": {
+          "type": "integer",
+          "description": "Marks scored (no negative marking, +2 per correct answer)."
+        },
+        "maxMarks": {
+          "type": "integer",
+          "description": "Maximum possible marks."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Elapsed exam time in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when attempt was recorded."
+        }
+      },
+      "required": [
+        "ownerId",
+        "attemptId",
+        "dateIso",
+        "mode",
+        "title",
+        "totalQuestions",
+        "attempted",
+        "correct",
+        "marks",
+        "maxMarks",
+        "durationSeconds",
+        "createdAt"
+      ]
+    },
+    "DailyActivity": {
+      "title": "DailyActivity",
+      "description": "Daily study activity counter for heatmap and streak tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Calendar day key matching document ID (YYYY-MM-DD).",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Total study actions completed on this day."
+        },
+        "tutorialsCompleted": {
+          "type": "integer",
+          "description": "Tutorials marked completed on this day."
+        },
+        "testsCompleted": {
+          "type": "integer",
+          "description": "Practice/mock tests submitted on this day."
+        },
+        "notesSaved": {
+          "type": "integer",
+          "description": "Revision notes saved on this day."
+        },
+        "checkIns": {
+          "type": "integer",
+          "description": "Manual daily streak check-ins recorded on this day."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest activity on this day."
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "count",
+        "tutorialsCompleted",
+        "testsCompleted",
+        "notesSaved",
+        "checkIns",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preparation preferences; strictly owner-only access."
+    },
+    "/users/{userId}/progress/{docId}": {
+      "schema": { "$ref": "#/entities/ProgressSummary" },
+      "description": "Owner-only study progress summary and daily streak state (fixed docId 'summary')."
+    },
+    "/users/{userId}/notes/{topicId}": {
+      "schema": { "$ref": "#/entities/TopicNote" },
+      "description": "Owner-only personal revision notes keyed by syllabus topic ID."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/MockAttemptRecord" },
+      "description": "Owner-only CBT mock test, unit quiz, and PYQ attempt records."
+    },
+    "/users/{userId}/activity/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyActivity" },
+      "description": "Owner-only daily study activity records for the 12-week streak heatmap."
+    }
+  }
+}
